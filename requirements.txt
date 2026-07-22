@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+alembic
+pydantic-settings
+python-dotenv
+passlib
+python-jose[cryptography]
+psycopg[binary]
+python-multipart
