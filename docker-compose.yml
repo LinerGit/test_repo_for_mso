@@ -1,0 +1,63 @@
+services:
+  api:
+    build: .
+    container_name: fastapi_app
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/backspace_mso_mgu
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: admin1
+      MINIO_SECRET_KEY: 1234512345
+      PUBLIC_MINIO_URL: http://localhost:9000
+      BUCKET_NAME: press-gallery
+      API_PORT: 8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    volumes:
+      - .:/app
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:15
+    container_name: postgres_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: backspace_mso_mgu
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d backspace_mso_mgu"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:RELEASE.2023-12-02T10-51-33Z
+    container_name: mso_minio1
+    environment:
+      MINIO_ROOT_USER: admin1
+      MINIO_ROOT_PASSWORD: 1234512345
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+volumes:
+  postgres_data:
+  minio_data:
